@@ -1,0 +1,272 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>pkg: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/Kavinraja-G/node-gizmo/pkg/common.go (100.0%)</option>
+				
+				<option value="file1">github.com/Kavinraja-G/node-gizmo/pkg/outputs/sort.go (0.0%)</option>
+				
+				<option value="file2">github.com/Kavinraja-G/node-gizmo/pkg/outputs/table.go (100.0%)</option>
+				
+				<option value="file3">github.com/Kavinraja-G/node-gizmo/utils/config.go (0.0%)</option>
+				
+				<option value="file4">github.com/Kavinraja-G/node-gizmo/utils/utils.go (55.6%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package pkg
+
+// GetNodeTopologyInfo retrieves region and zone info from topology labels
+func GetNodeTopologyInfo(labels map[string]string) (string, string) <span class="cov8" title="1">{
+        var region string
+        var zone string
+
+        if val, ok := labels[TopologyRegionLabel]; ok </span><span class="cov8" title="1">{
+                region = val
+        }</span>
+        <span class="cov8" title="1">if val, ok := labels[TopologyZoneLabel]; ok </span><span class="cov8" title="1">{
+                zone = val
+        }</span>
+        <span class="cov8" title="1">return region, zone</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package outputs
+
+import (
+        "k8s.io/utils/strings/slices"
+        "sort"
+        "strings"
+)
+
+// getSortKeyIdxFromHeader retrieves the index of the sortKey in the header slice
+func getSortKeyIdxFromHeader(headers []string, sortKey string) int <span class="cov0" title="0">{
+        // defaults to first column always (usually node/nodepool name)
+        idx := 0
+        if slices.Contains(headers, strings.ToUpper(sortKey)) </span><span class="cov0" title="0">{
+                idx = slices.Index(headers, strings.ToUpper(sortKey))
+        }</span>
+
+        <span class="cov0" title="0">return idx</span>
+}
+
+// SortOutputBasedOnHeader sorts output based on the Header key provided in the flags
+func SortOutputBasedOnHeader(headers []string, sortSlices [][]string, sortKey string) <span class="cov0" title="0">{
+        sortByHeaderIndex := getSortKeyIdxFromHeader(headers, sortKey)
+
+        sort.SliceStable(sortSlices, func(i, j int) bool </span><span class="cov0" title="0">{
+                return sortSlices[i][sortByHeaderIndex] &lt; sortSlices[j][sortByHeaderIndex]
+        }</span>)
+}
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package outputs
+
+import (
+        "os"
+
+        "github.com/olekukonko/tablewriter"
+)
+
+// TableOutput renders a table in terminal
+func TableOutput(headers []string, outputData [][]string) <span class="cov8" title="1">{
+        table := tablewriter.NewWriter(os.Stdout)
+
+        // misc configs for the table-writer
+        table.SetRowLine(false)
+        table.SetBorder(false)
+        table.SetAutoWrapText(false)
+        table.SetAutoFormatHeaders(true)
+        table.SetHeaderLine(false)
+        table.SetHeaderAlignment(tablewriter.ALIGN_LEFT)
+        table.SetAlignment(tablewriter.ALIGN_LEFT)
+        table.SetAutoWrapText(false)
+        table.SetCenterSeparator("")
+        table.SetColumnSeparator("")
+        table.SetRowSeparator("")
+        table.SetTablePadding("\t")
+        table.SetNoWhiteSpace(true)
+
+        // set headers and add the outputData
+        table.SetHeader(headers)
+        table.AppendBulk(outputData)
+
+        table.Render()
+}</span>
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package utils
+
+import (
+        "log"
+        "path/filepath"
+
+        k8s "k8s.io/client-go/kubernetes"
+        _ "k8s.io/client-go/plugin/pkg/client/auth/oidc"
+        "k8s.io/client-go/rest"
+        "k8s.io/client-go/tools/clientcmd"
+        "k8s.io/client-go/util/homedir"
+)
+
+type Config struct {
+        Clientset *k8s.Clientset
+}
+
+var Cfg Config
+
+// GetKubeConfig is used to fetch the kubeConfig based on the KUBECONFIG env or '~/.kube/config' location
+func GetKubeConfig() (*rest.Config, error) <span class="cov0" title="0">{
+        var kubeConfigPath string
+        if home := homedir.HomeDir(); home != "" </span><span class="cov0" title="0">{
+                kubeConfigPath = filepath.Join(home, ".kube", "config")
+        }</span> else<span class="cov0" title="0"> {
+                kubeConfigPath = GetEnv("KUBECONFIG", "~/.kube/config")
+        }</span>
+
+        <span class="cov0" title="0">k8sConfig, err := clientcmd.BuildConfigFromFlags("", kubeConfigPath)
+        return k8sConfig, err</span>
+}
+
+// k8sAuth is used to get the Kubernetes clientset from the config
+func k8sAuth() (*k8s.Clientset, error) <span class="cov0" title="0">{
+        k8sConfig, err := GetKubeConfig()
+        clientset, err := k8s.NewForConfig(k8sConfig)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Fatalf("Error while creating the clientset: %v", err)
+        }</span>
+
+        <span class="cov0" title="0">return clientset, err</span>
+}
+
+// InitConfig initiates a kubernetes clientset &amp; other generic configs with the current context
+func InitConfig() <span class="cov0" title="0">{
+        var err error
+        Cfg.Clientset, err = k8sAuth()
+        if err != nil </span><span class="cov0" title="0">{
+                log.Fatalf("Error while authenticating to kubernetes: %v", err)
+        }</span>
+}
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">package utils
+
+import (
+        "fmt"
+        "math"
+        "os"
+)
+
+// GetEnv Helper function for fetching envs with defaults
+func GetEnv(env, defaults string) string <span class="cov0" title="0">{
+        if val, ok := os.LookupEnv(env); ok </span><span class="cov0" title="0">{
+                return val
+        }</span>
+        <span class="cov0" title="0">return defaults</span>
+}
+
+// PrettyByteSize converts the bytes to human-readable format
+func PrettyByteSize(b int64) string <span class="cov8" title="1">{
+        bf := float64(b)
+        for _, unit := range []string{"", "Ki", "Mi", "Gi", "Ti", "Pi", "Ei", "Zi"} </span><span class="cov8" title="1">{
+                if math.Abs(bf) &lt; 1024.0 </span><span class="cov8" title="1">{
+                        return fmt.Sprintf("%3.1f%sB", bf, unit)
+                }</span>
+                <span class="cov8" title="1">bf /= 1024.0</span>
+        }
+        <span class="cov0" title="0">return fmt.Sprintf("%.1fYiB", bf)</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
