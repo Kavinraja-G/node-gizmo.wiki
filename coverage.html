@@ -59,7 +59,7 @@
 				
 				<option value="file1">github.com/Kavinraja-G/node-gizmo/pkg/outputs/sort.go (0.0%)</option>
 				
-				<option value="file2">github.com/Kavinraja-G/node-gizmo/pkg/outputs/table.go (100.0%)</option>
+				<option value="file2">github.com/Kavinraja-G/node-gizmo/pkg/outputs/table.go (94.4%)</option>
 				
 				<option value="file3">github.com/Kavinraja-G/node-gizmo/utils/config.go (0.0%)</option>
 				
@@ -135,8 +135,13 @@ import (
 func TableOutput(headers []string, outputData [][]string) <span class="cov8" title="1">{
         table := tablewriter.NewWriter(os.Stdout)
 
-        // misc configs for the table-writer
-        table.SetRowLine(false)
+        // enables autoMerge only for nodepool infos
+        if headers[0] == "NODEPOOL" </span><span class="cov0" title="0">{
+                table.SetAutoMergeCells(true)
+        }</span>
+
+        // default configs for the table-writer
+        <span class="cov8" title="1">table.SetRowLine(false)
         table.SetBorder(false)
         table.SetAutoWrapText(false)
         table.SetAutoFormatHeaders(true)
@@ -148,14 +153,13 @@ func TableOutput(headers []string, outputData [][]string) <span class="cov8" tit
         table.SetColumnSeparator("")
         table.SetRowSeparator("")
         table.SetTablePadding("\t")
-        table.SetNoWhiteSpace(true)
 
         // set headers and add the outputData
         table.SetHeader(headers)
         table.AppendBulk(outputData)
 
-        table.Render()
-}</span>
+        table.Render()</span>
+}
 </pre>
 		
 		<pre class="file" id="file3" style="display: none">package utils
