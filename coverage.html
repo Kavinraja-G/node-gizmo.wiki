@@ -359,6 +359,8 @@ import (
         "os"
         "time"
 
+        "github.com/docker/cli/cli/streams"
+
         "github.com/Kavinraja-G/node-gizmo/utils"
 
         k8errors "k8s.io/apimachinery/pkg/api/errors"
@@ -549,10 +551,17 @@ func execIntoNode(cmd *cobra.Command, nodeName string) error <span class="cov0" 
                 return err
         }</span>
 
+        // inspired from https://github.com/kubernetes/client-go/issues/912
+        <span class="cov0" title="0">input := streams.NewIn(os.Stdin)
+        if err = input.SetRawTerminal(); err != nil </span><span class="cov0" title="0">{
+                log.Fatalf("Error setting rawTerminal: %v", err)
+        }</span>
+
         <span class="cov0" title="0">err = exec.StreamWithContext(context.TODO(), remotecommand.StreamOptions{
-                Stdin:  os.Stdin,
+                Stdin:  input,
                 Stdout: os.Stdout,
                 Stderr: os.Stderr,
+                Tty:    true,
         })
 
         return err</span>
