@@ -61,11 +61,11 @@
 				
 				<option value="file2">github.com/Kavinraja-G/node-gizmo/pkg/cmd/docs.go (0.0%)</option>
 				
-				<option value="file3">github.com/Kavinraja-G/node-gizmo/pkg/cmd/nodepool/nodepool.go (0.0%)</option>
+				<option value="file3">github.com/Kavinraja-G/node-gizmo/pkg/cmd/exec.go (0.0%)</option>
 				
-				<option value="file4">github.com/Kavinraja-G/node-gizmo/pkg/cmd/nodes/capacity.go (0.0%)</option>
+				<option value="file4">github.com/Kavinraja-G/node-gizmo/pkg/cmd/nodepool/nodepool.go (0.0%)</option>
 				
-				<option value="file5">github.com/Kavinraja-G/node-gizmo/pkg/cmd/nodes/exec.go (0.0%)</option>
+				<option value="file5">github.com/Kavinraja-G/node-gizmo/pkg/cmd/nodes/capacity.go (0.0%)</option>
 				
 				<option value="file6">github.com/Kavinraja-G/node-gizmo/pkg/cmd/nodes/nodes.go (0.0%)</option>
 				
@@ -163,196 +163,7 @@ func NewCmdDocs(rootCmd *cobra.Command) *cobra.Command <span class="cov0" title=
 }
 </pre>
 		
-		<pre class="file" id="file3" style="display: none">package nodepool
-
-import (
-        "context"
-
-        "github.com/Kavinraja-G/node-gizmo/pkg/outputs"
-        "github.com/Kavinraja-G/node-gizmo/utils"
-
-        "github.com/Kavinraja-G/node-gizmo/pkg"
-        "github.com/spf13/cobra"
-        metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-)
-
-var sortByHeader string
-
-func NewCmdNodepoolInfo() *cobra.Command <span class="cov0" title="0">{
-        cmd := &amp;cobra.Command{
-                Use:     "nodepool",
-                Short:   "Displays detailed information about Nodepool/Nodegroup",
-                Aliases: []string{"np", "ng"},
-                RunE: func(cmd *cobra.Command, args []string) error </span><span class="cov0" title="0">{
-                        return showNodePoolInfo(cmd, args)
-                }</span>,
-        }
-
-        // additional local flags
-        <span class="cov0" title="0">cmd.Flags().StringVarP(&amp;sortByHeader, "sort-by", "", "nodepool", "Sorts output using a valid Column name. Defaults to 'nodepool' if the column name is not valid")
-
-        return cmd</span>
-}
-
-// showNodePoolInfo driver function for the 'nodepool' command
-func showNodePoolInfo(cmd *cobra.Command, args []string) error <span class="cov0" title="0">{
-        var genericNodepoolInfos []pkg.GenericNodepoolInfo
-
-        nodes, err := utils.Cfg.Clientset.CoreV1().Nodes().List(context.TODO(), metav1.ListOptions{})
-        if err != nil </span><span class="cov0" title="0">{
-                return err
-        }</span>
-
-        <span class="cov0" title="0">for _, node := range nodes.Items </span><span class="cov0" title="0">{
-                cloudProvider, nodepoolID := getNodepoolIDAndProvider(node.Labels)
-                region, zone := pkg.GetNodeTopologyInfo(node.Labels)
-
-                genericNodepoolInfos = append(genericNodepoolInfos, pkg.GenericNodepoolInfo{
-                        NodepoolID:   nodepoolID,
-                        Node:         node.Name,
-                        Provider:     cloudProvider,
-                        InstanceType: getNodeInstanceType(node.Labels),
-                        Region:       region,
-                        Zone:         zone,
-                        K8sVersion:   node.Status.NodeInfo.KubeletVersion,
-                })
-        }</span>
-
-        <span class="cov0" title="0">outputHeaders, outputData := generateNodepoolInfoData(genericNodepoolInfos)
-        outputs.SortOutputBasedOnHeader(outputHeaders, outputData, sortByHeader)
-        outputs.TableOutput(outputHeaders, outputData)
-
-        return nil</span>
-}
-
-// getNodepoolIDAndProvider returns the cloud provider type for the nodepool (EKS/Karpenter, GKE, AKS, can be Unknown)
-func getNodepoolIDAndProvider(labels map[string]string) (string, string) <span class="cov0" title="0">{
-        if id, ok := labels[pkg.AwsNodepoolLabel]; ok </span><span class="cov0" title="0">{
-                return "EKS", id
-        }</span>
-        <span class="cov0" title="0">if id, ok := labels[pkg.GkeNodepoolLabel]; ok </span><span class="cov0" title="0">{
-                return "GKE", id
-        }</span>
-        <span class="cov0" title="0">if id, ok := labels[pkg.AksNodepoolLabel]; ok </span><span class="cov0" title="0">{
-                return "AKS", id
-        }</span>
-        <span class="cov0" title="0">if id, ok := labels[pkg.KarpenterNodepool]; ok </span><span class="cov0" title="0">{
-                return "Karpenter", id
-        }</span>
-
-        <span class="cov0" title="0">return "Unknown", "Unknown"</span>
-}
-
-// getNodeInstanceType returns the node instanceType based on the instance-type label
-func getNodeInstanceType(labels map[string]string) string <span class="cov0" title="0">{
-        if val, ok := labels[pkg.NodeInstanceTypeLabel]; ok </span><span class="cov0" title="0">{
-                return val
-        }</span>
-
-        <span class="cov0" title="0">return "Unknown"</span>
-}
-
-// generateNodepoolInfoData generates the Nodepool info outputs and the required headers for table-writer
-func generateNodepoolInfoData(genericNodepoolInfos []pkg.GenericNodepoolInfo) ([]string, [][]string) <span class="cov0" title="0">{
-        var headers = []string{"NODEPOOL", "PROVIDER", "REGION", "ZONE", "INSTANCE-TYPE", "VERSION", "NODES"}
-        var outputData [][]string
-
-        for _, nodepoolInfo := range genericNodepoolInfos </span><span class="cov0" title="0">{
-                lineItems := []string{
-                        nodepoolInfo.NodepoolID,
-                        nodepoolInfo.Provider,
-                        nodepoolInfo.Region,
-                        nodepoolInfo.Zone,
-                        nodepoolInfo.InstanceType,
-                        nodepoolInfo.K8sVersion,
-                        nodepoolInfo.Node,
-                }
-
-                outputData = append(outputData, lineItems)
-        }</span>
-
-        <span class="cov0" title="0">return headers, outputData</span>
-}
-</pre>
-		
-		<pre class="file" id="file4" style="display: none">package nodes
-
-import (
-        "context"
-
-        "github.com/Kavinraja-G/node-gizmo/pkg"
-        "github.com/Kavinraja-G/node-gizmo/pkg/outputs"
-        "github.com/Kavinraja-G/node-gizmo/utils"
-        "github.com/spf13/cobra"
-        metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-)
-
-// NewCmdNodeCapacityInfo initializes the 'capacity' command
-func NewCmdNodeCapacityInfo() *cobra.Command <span class="cov0" title="0">{
-        cmd := &amp;cobra.Command{
-                Use:     "capacity",
-                Short:   "Displays Node capacity related information",
-                Aliases: []string{"capacities", "cp"},
-                RunE: func(cmd *cobra.Command, args []string) error </span><span class="cov0" title="0">{
-                        return showNodeCapacities(cmd, args)
-                }</span>,
-        }
-
-        <span class="cov0" title="0">return cmd</span>
-}
-
-// showNodeCapacities driver function for 'node capacity' command
-func showNodeCapacities(cmd *cobra.Command, args []string) error <span class="cov0" title="0">{
-        var nodeCapacityInfo []pkg.NodeCapacities
-        labels, _ = cmd.Flags().GetString("labels")
-        
-        nodes, err := utils.Cfg.Clientset.CoreV1().Nodes().List(context.TODO(), metav1.ListOptions{LabelSelector: labels})
-        if err != nil </span><span class="cov0" title="0">{
-                return err
-        }</span>
-
-        <span class="cov0" title="0">for _, node := range nodes.Items </span><span class="cov0" title="0">{
-                nodeCapacity := pkg.NodeCapacities{
-                        NodeName:         node.Name,
-                        CPU:              node.Status.Capacity.Cpu().String(),
-                        Memory:           node.Status.Capacity.Memory().Value(),
-                        Disk:             node.Status.Capacity.Storage().Value(),
-                        EphemeralStorage: node.Status.Capacity.StorageEphemeral().Value(),
-                        PodCapacity:      node.Status.Capacity.Pods().String(),
-                }
-
-                nodeCapacityInfo = append(nodeCapacityInfo, nodeCapacity)
-        }</span>
-
-        <span class="cov0" title="0">outputHeaders, outputData := generateNodeCapacityOutputData(nodeCapacityInfo)
-        outputs.SortOutputBasedOnHeader(outputHeaders, outputData, sortByHeader)
-        outputs.TableOutput(outputHeaders, outputData)
-
-        return nil</span>
-}
-
-// generateNodeCapacityOutputData generates the NodeCapacity outputs and the required headers for table-writer
-func generateNodeCapacityOutputData(nodeCapacityInfo []pkg.NodeCapacities) ([]string, [][]string) <span class="cov0" title="0">{
-        var headers = []string{"NAME", "CPU", "MEMORY", "DISK", "EPHEMERAL", "POD CAPACITY"}
-        var outputData [][]string
-
-        for _, nodeCapacity := range nodeCapacityInfo </span><span class="cov0" title="0">{
-                lineItems := []string{
-                        nodeCapacity.NodeName,
-                        nodeCapacity.CPU,
-                        utils.PrettyByteSize(nodeCapacity.Memory),
-                        utils.PrettyByteSize(nodeCapacity.Disk),
-                        utils.PrettyByteSize(nodeCapacity.EphemeralStorage),
-                        nodeCapacity.PodCapacity,
-                }
-                outputData = append(outputData, lineItems)
-        }</span>
-
-        <span class="cov0" title="0">return headers, outputData</span>
-}
-</pre>
-		
-		<pre class="file" id="file5" style="display: none">package nodes
+		<pre class="file" id="file3" style="display: none">package cmd
 
 import (
         "context"
@@ -385,8 +196,8 @@ var (
 // NewCmdNodeExec initialises the 'exec' command
 func NewCmdNodeExec() *cobra.Command <span class="cov0" title="0">{
         cmd := &amp;cobra.Command{
-                Use:     "exec nodeName",
-                Short:   "Spawns a 'nsenter' pod to exec into the provided node",
+                Use:     "exec &lt;node-name&gt;",
+                Short:   "Spawns a nsenter pod to exec into the provided node",
                 Aliases: []string{"ex"},
                 Args:    cobra.ExactArgs(1),
                 RunE: func(cmd *cobra.Command, args []string) error </span><span class="cov0" title="0">{
@@ -581,6 +392,195 @@ func cleanUpNodeshellPods(cmd *cobra.Command, nodeName string) error <span class
 }
 </pre>
 		
+		<pre class="file" id="file4" style="display: none">package nodepool
+
+import (
+        "context"
+
+        "github.com/Kavinraja-G/node-gizmo/pkg/outputs"
+        "github.com/Kavinraja-G/node-gizmo/utils"
+
+        "github.com/Kavinraja-G/node-gizmo/pkg"
+        "github.com/spf13/cobra"
+        metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+)
+
+var sortByHeader string
+
+func NewCmdNodepoolInfo() *cobra.Command <span class="cov0" title="0">{
+        cmd := &amp;cobra.Command{
+                Use:     "nodepool",
+                Short:   "Displays detailed information about Nodepool",
+                Aliases: []string{"np", "ng"},
+                RunE: func(cmd *cobra.Command, args []string) error </span><span class="cov0" title="0">{
+                        return showNodePoolInfo(cmd, args)
+                }</span>,
+        }
+
+        // additional local flags
+        <span class="cov0" title="0">cmd.Flags().StringVarP(&amp;sortByHeader, "sort-by", "", "nodepool", "Sorts output using a valid Column name. Defaults to 'nodepool' if the column name is not valid")
+
+        return cmd</span>
+}
+
+// showNodePoolInfo driver function for the 'nodepool' command
+func showNodePoolInfo(cmd *cobra.Command, args []string) error <span class="cov0" title="0">{
+        var genericNodepoolInfos []pkg.GenericNodepoolInfo
+
+        nodes, err := utils.Cfg.Clientset.CoreV1().Nodes().List(context.TODO(), metav1.ListOptions{})
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov0" title="0">for _, node := range nodes.Items </span><span class="cov0" title="0">{
+                cloudProvider, nodepoolID := getNodepoolIDAndProvider(node.Labels)
+                region, zone := pkg.GetNodeTopologyInfo(node.Labels)
+
+                genericNodepoolInfos = append(genericNodepoolInfos, pkg.GenericNodepoolInfo{
+                        NodepoolID:   nodepoolID,
+                        Node:         node.Name,
+                        Provider:     cloudProvider,
+                        InstanceType: getNodeInstanceType(node.Labels),
+                        Region:       region,
+                        Zone:         zone,
+                        K8sVersion:   node.Status.NodeInfo.KubeletVersion,
+                })
+        }</span>
+
+        <span class="cov0" title="0">outputHeaders, outputData := generateNodepoolInfoData(genericNodepoolInfos)
+        outputs.SortOutputBasedOnHeader(outputHeaders, outputData, sortByHeader)
+        outputs.TableOutput(outputHeaders, outputData)
+
+        return nil</span>
+}
+
+// getNodepoolIDAndProvider returns the cloud provider type for the nodepool (EKS/Karpenter, GKE, AKS, can be Unknown)
+func getNodepoolIDAndProvider(labels map[string]string) (string, string) <span class="cov0" title="0">{
+        if id, ok := labels[pkg.AwsNodepoolLabel]; ok </span><span class="cov0" title="0">{
+                return "EKS", id
+        }</span>
+        <span class="cov0" title="0">if id, ok := labels[pkg.GkeNodepoolLabel]; ok </span><span class="cov0" title="0">{
+                return "GKE", id
+        }</span>
+        <span class="cov0" title="0">if id, ok := labels[pkg.AksNodepoolLabel]; ok </span><span class="cov0" title="0">{
+                return "AKS", id
+        }</span>
+        <span class="cov0" title="0">if id, ok := labels[pkg.KarpenterNodepool]; ok </span><span class="cov0" title="0">{
+                return "Karpenter", id
+        }</span>
+
+        <span class="cov0" title="0">return "Unknown", "Unknown"</span>
+}
+
+// getNodeInstanceType returns the node instanceType based on the instance-type label
+func getNodeInstanceType(labels map[string]string) string <span class="cov0" title="0">{
+        if val, ok := labels[pkg.NodeInstanceTypeLabel]; ok </span><span class="cov0" title="0">{
+                return val
+        }</span>
+
+        <span class="cov0" title="0">return "Unknown"</span>
+}
+
+// generateNodepoolInfoData generates the Nodepool info outputs and the required headers for table-writer
+func generateNodepoolInfoData(genericNodepoolInfos []pkg.GenericNodepoolInfo) ([]string, [][]string) <span class="cov0" title="0">{
+        var headers = []string{"NODEPOOL", "PROVIDER", "REGION", "ZONE", "INSTANCE-TYPE", "VERSION", "NODES"}
+        var outputData [][]string
+
+        for _, nodepoolInfo := range genericNodepoolInfos </span><span class="cov0" title="0">{
+                lineItems := []string{
+                        nodepoolInfo.NodepoolID,
+                        nodepoolInfo.Provider,
+                        nodepoolInfo.Region,
+                        nodepoolInfo.Zone,
+                        nodepoolInfo.InstanceType,
+                        nodepoolInfo.K8sVersion,
+                        nodepoolInfo.Node,
+                }
+
+                outputData = append(outputData, lineItems)
+        }</span>
+
+        <span class="cov0" title="0">return headers, outputData</span>
+}
+</pre>
+		
+		<pre class="file" id="file5" style="display: none">package nodes
+
+import (
+        "context"
+
+        "github.com/Kavinraja-G/node-gizmo/pkg"
+        "github.com/Kavinraja-G/node-gizmo/pkg/outputs"
+        "github.com/Kavinraja-G/node-gizmo/utils"
+        "github.com/spf13/cobra"
+        metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+)
+
+// NewCmdNodeCapacityInfo initializes the 'capacity' command
+func NewCmdNodeCapacityInfo() *cobra.Command <span class="cov0" title="0">{
+        cmd := &amp;cobra.Command{
+                Use:     "capacity",
+                Short:   "Displays Node capacity related information",
+                Aliases: []string{"capacities", "cap"},
+                RunE: func(cmd *cobra.Command, args []string) error </span><span class="cov0" title="0">{
+                        return showNodeCapacities(cmd, args)
+                }</span>,
+        }
+
+        <span class="cov0" title="0">return cmd</span>
+}
+
+// showNodeCapacities driver function for 'node capacity' command
+func showNodeCapacities(cmd *cobra.Command, args []string) error <span class="cov0" title="0">{
+        var nodeCapacityInfo []pkg.NodeCapacities
+        labels, _ = cmd.Flags().GetString("labels")
+
+        nodes, err := utils.Cfg.Clientset.CoreV1().Nodes().List(context.TODO(), metav1.ListOptions{LabelSelector: labels})
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov0" title="0">for _, node := range nodes.Items </span><span class="cov0" title="0">{
+                nodeCapacity := pkg.NodeCapacities{
+                        NodeName:         node.Name,
+                        CPU:              node.Status.Capacity.Cpu().String(),
+                        Memory:           node.Status.Capacity.Memory().Value(),
+                        Disk:             node.Status.Capacity.Storage().Value(),
+                        EphemeralStorage: node.Status.Capacity.StorageEphemeral().Value(),
+                        PodCapacity:      node.Status.Capacity.Pods().String(),
+                }
+
+                nodeCapacityInfo = append(nodeCapacityInfo, nodeCapacity)
+        }</span>
+
+        <span class="cov0" title="0">outputHeaders, outputData := generateNodeCapacityOutputData(nodeCapacityInfo)
+        outputs.SortOutputBasedOnHeader(outputHeaders, outputData, sortByHeader)
+        outputs.TableOutput(outputHeaders, outputData)
+
+        return nil</span>
+}
+
+// generateNodeCapacityOutputData generates the NodeCapacity outputs and the required headers for table-writer
+func generateNodeCapacityOutputData(nodeCapacityInfo []pkg.NodeCapacities) ([]string, [][]string) <span class="cov0" title="0">{
+        var headers = []string{"NAME", "CPU", "MEMORY", "DISK", "EPHEMERAL", "POD CAPACITY"}
+        var outputData [][]string
+
+        for _, nodeCapacity := range nodeCapacityInfo </span><span class="cov0" title="0">{
+                lineItems := []string{
+                        nodeCapacity.NodeName,
+                        nodeCapacity.CPU,
+                        utils.PrettyByteSize(nodeCapacity.Memory),
+                        utils.PrettyByteSize(nodeCapacity.Disk),
+                        utils.PrettyByteSize(nodeCapacity.EphemeralStorage),
+                        nodeCapacity.PodCapacity,
+                }
+                outputData = append(outputData, lineItems)
+        }</span>
+
+        <span class="cov0" title="0">return headers, outputData</span>
+}
+</pre>
+		
 		<pre class="file" id="file6" style="display: none">package nodes
 
 import (
@@ -627,7 +627,6 @@ func NewCmdNodeInfo() *cobra.Command <span class="cov0" title="0">{
 
         // additional sub-commands
         cmd.AddCommand(NewCmdNodeCapacityInfo())
-        cmd.AddCommand(NewCmdNodeExec())
 
         return cmd</span>
 }
@@ -769,9 +768,10 @@ func NewCmdRoot() *cobra.Command <span class="cov0" title="0">{
         }
 
         // child commands
-        <span class="cov0" title="0">cmd.AddCommand(nodes.NewCmdNodeInfo())
+        <span class="cov0" title="0">cmd.AddCommand(NewCmdDocs(cmd))
+        cmd.AddCommand(NewCmdNodeExec())
+        cmd.AddCommand(nodes.NewCmdNodeInfo())
         cmd.AddCommand(nodepool.NewCmdNodepoolInfo())
-        cmd.AddCommand(NewCmdDocs(cmd))
 
         return cmd</span>
 }
