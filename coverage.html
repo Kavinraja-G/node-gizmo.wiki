@@ -304,8 +304,9 @@ func NewCmdNodeCapacityInfo() *cobra.Command <span class="cov0" title="0">{
 // showNodeCapacities driver function for 'node capacity' command
 func showNodeCapacities(cmd *cobra.Command, args []string) error <span class="cov0" title="0">{
         var nodeCapacityInfo []pkg.NodeCapacities
-
-        nodes, err := utils.Cfg.Clientset.CoreV1().Nodes().List(context.TODO(), metav1.ListOptions{})
+        labels, _ = cmd.Flags().GetString("labels")
+        
+        nodes, err := utils.Cfg.Clientset.CoreV1().Nodes().List(context.TODO(), metav1.ListOptions{LabelSelector: labels})
         if err != nil </span><span class="cov0" title="0">{
                 return err
         }</span>
@@ -602,6 +603,7 @@ var (
         showNodeProviderInfo bool
         showNodeTopologyInfo bool
         sortByHeader         string
+        labels               string
 )
 
 // NewCmdNodeInfo initializes the 'node' command
@@ -621,6 +623,7 @@ func NewCmdNodeInfo() *cobra.Command <span class="cov0" title="0">{
         cmd.Flags().BoolVarP(&amp;showNodeProviderInfo, "show-providers", "p", false, "Shows cloud provider name for a node")
         cmd.Flags().BoolVarP(&amp;showNodeTopologyInfo, "show-topology", "T", false, "Shows node topology info like region &amp; zones for a node")
         cmd.PersistentFlags().StringVarP(&amp;sortByHeader, "sort-by", "", "name", "Sorts output using a valid Column name. Defaults to 'name' if the column name is not valid")
+        cmd.PersistentFlags().StringVarP(&amp;labels, "labels", "l", "", "Filter based on node labels")
 
         // additional sub-commands
         cmd.AddCommand(NewCmdNodeCapacityInfo())
@@ -638,7 +641,7 @@ func showNodeInfo(cmd *cobra.Command, args []string) error <span class="cov0" ti
                 ShowNodeTopologyInfo: showNodeTopologyInfo,
         }
 
-        nodes, err := utils.Cfg.Clientset.CoreV1().Nodes().List(context.TODO(), metav1.ListOptions{})
+        nodes, err := utils.Cfg.Clientset.CoreV1().Nodes().List(context.TODO(), metav1.ListOptions{LabelSelector: labels})
         if err != nil </span><span class="cov0" title="0">{
                 return err
         }</span>
