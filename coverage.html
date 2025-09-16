@@ -468,6 +468,12 @@ func getNodepoolIDAndProvider(labels map[string]string) (string, string) <span c
         <span class="cov0" title="0">if id, ok := labels[pkg.KarpenterNodepool]; ok </span><span class="cov0" title="0">{
                 return "Karpenter", id
         }</span>
+        <span class="cov0" title="0">if id, ok := labels[pkg.KarpenterNodepoolV1]; ok </span><span class="cov0" title="0">{
+                return "Karpenter", id
+        }</span>
+        <span class="cov0" title="0">if id, ok := labels[pkg.OpenshiftMachinepool]; ok </span><span class="cov0" title="0">{
+                return "Openshift", id
+        }</span>
 
         <span class="cov0" title="0">return "Unknown", "Unknown"</span>
 }
